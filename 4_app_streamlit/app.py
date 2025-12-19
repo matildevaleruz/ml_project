@@ -7,10 +7,10 @@ import streamlit as st
 from api_functions import *
 
 # Configure page
-st.set_page_config(page_title="Predictor de género", page_icon="🎵", layout="wide")
+st.set_page_config(page_title="Predictor de género", page_icon="🎵")
 
 # Title and description
-st.title("🎵 Herramienta de análisis musical")
+st.title("🎵Herramienta de análisis musical")
 
 
 # Initialize session state variables
@@ -38,20 +38,14 @@ with st.container():
             placeholder="ej., 'Bohemian Rhapsody'",
             key="search_input"
         )
-
+    with col2:
         search_query_artist = st.text_input(
             "Artista:",
             placeholder="ej., 'Queen'",
             key="artist_input"
         )
 
-        search_button = st.button("🔍 Buscar", type="primary", use_container_width=True)
-
-    with col2:
-        if st.button("🔄 Reset", use_container_width=True):
-            for key in list(st.session_state.keys()):
-                del st.session_state[key]
-            st.rerun()
+    search_button = st.button("🔍 Buscar", type="primary", use_container_width=True)
 
 # Handle search
 if search_button and search_query:
@@ -87,17 +81,14 @@ if st.session_state.show_results and st.session_state.search_results:
         title = recording.get("title", "Unknown Title")
         mbid = recording.get("id", "")
 
-        col1, col2 = st.columns([4, 1])
-        with col1:
-            st.write(f"**{title}** - *{artist}*")
-        with col2:
-            if st.button(f"Seleccionar", key=f"select_{mbid}_{idx}"):
-                handle_track_select(mbid, title)
-                st.rerun()
-        st.divider()
+        if st.button(f"**{title}** - *{artist}*", key=f"select_{mbid}_{idx}", use_container_width=True):
+            handle_track_select(mbid, title)
+            st.rerun()
+        
 
 # Handle track selection and fetch acoustic data
 if st.session_state.selected_track_id and not st.session_state.acoustic_data:
+    
     with st.spinner(f"Obteniendo datos de '{st.session_state.processing_track}'..."):
         acoustic_data = get_acousticbrainz_highdata(st.session_state.selected_track_id)
         time.sleep(1)
@@ -109,15 +100,15 @@ if st.session_state.selected_track_id and not st.session_state.acoustic_data:
             st.rerun()
         else:
             st.error("No se han conseguido datos, prueba con otra canción.")
-
+st.write("\n\n\n")
 # Display acoustic analysis
 if st.session_state.acoustic_data:
-    st.divider()
 
     extracted_data = extract_data(st.session_state.acoustic_data, st.session_state.acoustic_lowdata)
 
     if extracted_data:
         st.subheader("🎶 Información")
+
         col1, col2 = st.columns(2)
 
         with col1:
@@ -129,10 +120,7 @@ if st.session_state.acoustic_data:
             st.write(f"**Clave:** {extracted_data['key']}")
             st.write(f"**Modo:** {extracted_data['mode']}")
             st.write(f"**Tempo:** {extracted_data['tempo']} BPM")
-
-        st.divider()
-        st.subheader("💃 Estilo y emoción")
-
+        st.write("\n")
         mood_cols = st.columns(4)
         mood_data = {
             "Instrumental": extracted_data["instrumentalness"],
@@ -148,19 +136,19 @@ if st.session_state.acoustic_data:
         mood_items = list(mood_data.items())
         for idx, (mood, value) in enumerate(mood_items):
             with mood_cols[idx % 4]:
-                st.write(f"**{mood}:** {value}")
+                st.write(f"**{mood}:** {value:.4f}")
                 if value != "N/A":
                     try:
                         prob = float(value)
                         st.progress(prob)
                     except (ValueError, TypeError):
                         st.write("No hay datos de probabilidad")
+        st.write("\n\n\n")
+
 
         df = convert_data(extracted_data)
 
-        with st.expander("Ver datos extraídos"):
-            st.dataframe(df)
-
+        
         X = df.drop(columns=['artist_name', 'track_name', 'music_genre'])
 
         #escalar
@@ -218,10 +206,15 @@ if st.session_state.acoustic_data:
         
         st.subheader("Top 3 Predicciones")
         st.table(df_first_sample)
+        st.write("\n")
+        with st.expander("Ver datos extraídos"):
+            st.dataframe(df)
+
+
 
 # Footer
 st.divider()
 st.caption("""
-**Nota:** Esta herramienta utiliza las APIs de [MusicBrainz](https://musicbrainz.org/) y
+Esta herramienta utiliza las APIs de [MusicBrainz](https://musicbrainz.org/) y
 [AcousticBrainz](https://acousticbrainz.org/). ¡Gracias a todos los contribuyentes!
 """)

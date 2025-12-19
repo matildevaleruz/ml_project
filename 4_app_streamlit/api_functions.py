@@ -211,7 +211,12 @@ def extract_data(acoustic_data, acoustic_lowdata):
         return None
 
 def handle_track_select(mbid, track_name):
-    """Handle track selection"""
+    """Handle track selection forcing fresh select"""
+    if 'acoustic_data' in st.session_state:
+        del st.session_state.acoustic_data
+    if 'acoustic_lowdata' in st.session_state:
+        del st.session_state.acoustic_lowdata
+    
     st.session_state.selected_track_id = mbid
     st.session_state.processing_track = track_name
     st.session_state.show_results = True
